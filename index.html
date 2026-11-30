@@ -20,10 +20,8 @@
   <link rel="icon" href="./assets/wasla-logo.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css" media="print" onload="this.media='all'">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"وصلة","url":"https://wasla.ah13-ar.com/","description":"منصة عالمية للخدمات المستقلة والمشاريع والوظائف والسوق والإعلانات","inLanguage":["ar","en"],"potentialAction":{"@type":"SearchAction","target":"https://wasla.ah13-ar.com/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
 </head>
 <body>
   <div class="announcement">وصلة تجمع الفرص والخدمات في مكان واحد <span>✦</span> ابدأ رحلتك الآن</div>
@@ -89,8 +87,8 @@
     </section>
 
     <section class="section marketplace-showcase" id="freelance">
-      <div class="section-heading"><div><span class="eyebrow">اعمل بحرية واستقبل العملاء</span><h2>سوق الخدمات <em>المستقلة</em></h2></div><p>اعرض خدمة محددة بسعر ومدة وتسليمات واضحة، أو انشر مشروعًا واستقبل عروض المستقلين.</p></div>
-      <div class="showcase-grid"><article><span>✦</span><h3>الخدمات المصغرة</h3><p>خدمة جاهزة بسعر محدد، معرض أعمال، مدة تنفيذ وتعديلات.</p><a href="#listings" data-preset="خدمات مصغرة">تصفح الخدمات ↗</a></article><article><span>▤</span><h3>المشاريع والعروض</h3><p>انشر تفاصيل مشروعك واستقبل عروضًا من المستقلين وقارن بينها.</p><a href="#listings" data-preset="مشاريع وأعمال">تصفح المشاريع ↗</a></article><article><span>♙</span><h3>ملفات المستقلين</h3><p>اكتشف أصحاب المهارات وخبراتهم وتخصصاتهم من الإعلانات المنشورة.</p><a href="#listings">اكتشف المستقلين ↗</a></article></div>
+      <div class="section-heading"><div><span class="eyebrow">مساحة متكاملة للعمل الحر</span><h2>مجتمع <em>المستقلين</em></h2></div><p>قدّم خدماتك، اعثر على مشروع مناسب، أو تابع وظائف العمل عن بُعد. اختر طريقة العمل التي تناسب خبرتك وتواصل مباشرة عبر وصلة.</p></div>
+      <div class="showcase-grid"><article><span>✦</span><h3>خدماتك المصغّرة</h3><p>أنشئ عرض خدمة واضحًا بسعر ومدة تنفيذ، وأبرز مهاراتك ونماذج أعمالك للعملاء.</p><a href="#listings" data-preset="خدمات مصغرة">تصفّح الخدمات ↗</a></article><article><span>▤</span><h3>مشاريع ومستقلون</h3><p>انشر مشروعك بتفاصيله وميزانيته، واستقبل عروض المستقلين لمقارنة الخبرة والوقت والتكلفة.</p><a href="#listings" data-preset="مشاريع وأعمال">اكتشف المشاريع ↗</a></article><article><span>⌂</span><h3>فرص عن بُعد</h3><p>اكتشف فرصًا مرنة للعمل من أي مكان، وقدّم خبرتك لأصحاب الأعمال والفرق.</p><a href="#listings" data-preset="وظائف عن بعد">تصفّح وظائف عن بُعد ↗</a></article></div>
     </section>
     <section class="section programming-section" id="programming"><div class="section-heading"><div><span class="eyebrow">حلول رقمية من مكان واحد</span><h2>البرمجة <em>والتقنية</em></h2></div><p>مواقع وتطبيقات، متاجر إلكترونية، ذكاء اصطناعي، قواعد بيانات، أمن معلومات، وصيانة تقنية.</p></div><div class="skill-tags"><span>تطوير مواقع</span><span>تطبيقات Android و iOS</span><span>متاجر إلكترونية</span><span>WordPress</span><span>واجهات UI/UX</span><span>ذكاء اصطناعي</span><span>قواعد بيانات</span><span>اختبار وبرمجيات</span><span>استضافة ودومينات</span><span>دعم فني</span></div></section>
     <section class="section ai-section" id="assistant"><div><span class="eyebrow">ميزة تساعدك تبدأ أسرع</span><h2>مساعد وصلة <em>للبحث الذكي</em></h2><p>اكتب ما تحتاجه، وسنقترح عليك القسم المناسب وكلمات بحث تساعدك في الوصول إلى الخدمة أو المستقل المناسب.</p></div><form id="assistantForm"><input id="assistantQuery" placeholder="مثال: أحتاج تصميم متجر إلكتروني" required><button class="btn btn-primary" type="submit">اقترح لي</button><p id="assistantResult" aria-live="polite"></p></form></section>
@@ -199,8 +197,8 @@
     <section id="adminFavorites" class="admin-list admin-view hidden"></section>
   </dialog>
 
-  <div class="toast" id="toast" role="status"></div><div class="page-loader" id="pageLoader" aria-label="جاري تجهيز وصلة"><img src="./assets/wasla-logo.png" alt="وصلة WASLA"><span>وصلة</span></div>
-  <script src="./config.js"></script>
-  <script src="./app.js"></script>
+  <div class="toast" id="toast" role="status"></div><div class="page-loader" id="pageLoader" aria-label="جاري تجهيز وصلة"><img src="./assets/wasla-logo.png" alt="وصلة WASLA"><span>وصلة</span></div><script>window.setTimeout(()=>document.getElementById("pageLoader")?.classList.add("done"),1600);</script>
+  <script defer src="./config.js"></script>
+  <script defer src="./app.js"></script>
 </body>
 </html>
