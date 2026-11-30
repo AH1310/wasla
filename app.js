@@ -6,6 +6,7 @@
   const categories = ["خدمات مصغرة","مشاريع وأعمال","وظائف عن بعد","السوق والإعلانات","برمجة وتقنية","تطوير مواقع","تطبيقات الهاتف","ذكاء اصطناعي","أمن سيبراني","استضافة ودومينات","تصميم وإبداع","تسويق ومبيعات","كتابة وترجمة","تعليم وتدريب","استشارات وأعمال","خدمات قانونية","خدمات مالية ومحاسبة","موارد بشرية","عقارات","سيارات","خدمات منزلية","صحة ولياقة","تصوير وفيديو","فعاليات ومناسبات","منتجات رقمية","أخرى"];
   let supabase = null, session = null, profile = null, authMode = "signup", currentFilter = "", deferredInstallPrompt = null, currentLang = "ar", editingListingId = null;
   let favoriteIds = new Set();
+  const phoneWidgets = {};
   const ready = !!(window.supabase && C.SUPABASE_URL && C.SUPABASE_ANON_KEY);
   if (ready) supabase = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
   const escapeHtml = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -24,7 +25,6 @@
     $("#nameLabel").classList.toggle("hidden",mode==="login");
     $("#usernameLabel").classList.toggle("hidden",mode==="login");
     $("#signupPhoneLabel").classList.toggle("hidden",mode==="login");
-    $("#countryCodeLabel").classList.toggle("hidden",mode==="login");
     $("#signupWhatsappLabel").classList.toggle("hidden",mode==="login");
     $("#confirmPasswordLabel").classList.toggle("hidden",mode==="login");
     $("#confirmPassword").required=mode!=="login";
@@ -39,22 +39,47 @@
   }
   async function refreshProfile(){
     if(!session?.user){profile=null;updateHeader();return;}
-    const {data,error}=await supabase.from("profiles").select("id,username,display_name,role").eq("id",session.user.id).maybeSingle();
+    const {data,error}=await supabase.from("profiles").select("id,username,display_name,role,avatar_url,phone,whatsapp,bio").eq("id",session.user.id).maybeSingle();
     if(error) console.warn(error);
     profile=data||null; updateHeader();
+  }
+  function initPhoneWidgets(){
+    if(!window.intlTelInput)return;
+    ["signupPhone","signupWhatsapp"].forEach(id=>{
+      const input=$("#"+id); if(!input || phoneWidgets[id])return;
+      phoneWidgets[id]=window.intlTelInput(input,{initialCountry:"sa",separateDialCode:true,nationalMode:false,autoPlaceholder:"polite",loadUtils:()=>import("https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js")});
+    });
+  }
+  function fullPhone(id){
+    const input=$("#"+id), widget=phoneWidgets[id];
+    if(!input || !input.value.trim())return "";
+    try{const n=widget?.getNumber(); if(n && n.startsWith("+"))return n;}catch(e){}
+    const dial=widget?.getSelectedCountryData?.().dialCode||"";
+    const digits=input.value.replace(/\D/g,"").replace(/^0+/,"");
+    return dial?`+${dial}${digits}`:input.value.trim();
+  }
+  async function attachListingProfiles(rows){
+    const list=rows||[]; const ids=[...new Set(list.map(x=>x.owner_id).filter(Boolean))];
+    if(!ids.length)return list.map(x=>({...x,profiles:null}));
+    const {data,error}=await supabase.from("profiles").select("id,username,display_name").in("id",ids);
+    if(error)console.warn("Profile lookup:",error);
+    const byId=new Map((data||[]).map(p=>[p.id,p]));
+    return list.map(x=>({...x,profiles:byId.get(x.owner_id)||null}));
   }
   function updateHeader(){
     if($("#authOpen")) $("#authOpen").classList.toggle("hidden",!!session);
     if($("#postOpen")) $("#postOpen").classList.toggle("hidden",!session);
-    if($("#accountBtn")){ $("#accountBtn").classList.toggle("hidden",!session); $("#accountBtn").textContent=(profile?.display_name||profile?.username||"م").slice(0,1).toUpperCase(); }
-    if($("#drawerLogin")) $("#drawerLogin").textContent=currentLang==="en"?(session?"My account / Log out":"Log in / Sign up"):(session?"حسابي / تسجيل الخروج":"تسجيل الدخول / إنشاء حساب");
-    $("#adminOpen").classList.toggle("hidden",!isAdmin());
-    $("#accountName").textContent=profile?.display_name||profile?.username||"حسابي";
+    const account=$("#accountBtn");
+    if(account){account.innerHTML=profile?.avatar_url?`<img src="${escapeHtml(profile.avatar_url)}" alt="صورة الحساب">`:`<span>${escapeHtml((profile?.display_name||profile?.username||"ح").slice(0,1).toUpperCase())}</span>`;account.title=session?(profile?.display_name||profile?.username||"حسابي"):(currentLang==="en"?"Log in":"تسجيل الدخول");}
+    if($("#drawerLogin")) $("#drawerLogin").textContent=currentLang==="en"?(session?"My account":"Log in / Sign up"):(session?"حسابي":"تسجيل الدخول / إنشاء حساب");
+    ["#adminOpen","#drawerAdmin"].forEach(sel=>{if($(sel))$(sel).classList.toggle("hidden",!isAdmin());});
+    if($("#accountName")) $("#accountName").textContent=profile?.display_name||profile?.username||"حسابي";
+    if($("#profileDisplayName")){$("#profileDisplayName").value=profile?.display_name||"";$("#profileUsername").value=profile?.username||"";$("#profilePhone").value=profile?.phone||"";$("#profileWhatsapp").value=profile?.whatsapp||"";$("#profileBio").value=profile?.bio||"";$("#profilePreview").src=profile?.avatar_url||"./assets/wasla-logo.png";}
   }
   async function loadListings(){
     if(!ready){$("#listingStatus").textContent="";return;}
     $("#listingStatus").textContent=currentLang==="en"?"Loading listings...":"جاري تحميل الإعلانات...";
-    let q=supabase.from("listings").select("id,title,description,category,listing_type,price,currency,country,city,work_mode,created_at,whatsapp,telegram,phone,show_contact,image_url,profiles(username,display_name)").eq("status","active");
+    let q=supabase.from("listings").select("id,owner_id,title,description,category,listing_type,price,currency,country,city,work_mode,created_at,whatsapp,telegram,phone,show_contact,image_url").eq("status","active");
     const sort=$("#sortListings")?.value||"newest";
     if(sort==="price_low") q=q.order("price",{ascending:true,nullsFirst:false});
     else if(sort==="price_high") q=q.order("price",{ascending:false,nullsFirst:false});
@@ -66,8 +91,9 @@
     if(term) q=q.or(`title.ilike.%${term}%,description.ilike.%${term}%,country.ilike.%${term}%,city.ilike.%${term}%`);
     const {data,error}=await q;
     if(error){$("#listingStatus").textContent="";console.error(error);return;}
-    $("#listingStatus").textContent=data.length?(currentLang==="en"?`${data.length} listings found`:`تم العثور على ${data.length} إعلان`):(currentLang==="en"?"No listings have been published yet. Be the first to post!":"لا توجد إعلانات منشورة حاليًا. كن أول من يضيف إعلانًا!");
-    $("#listingGrid").innerHTML=data.map(renderListing).join("");
+    const hydrated=await attachListingProfiles(data||[]);
+    $("#listingStatus").textContent=hydrated.length?(currentLang==="en"?`${data.length} listings found`:`تم العثور على ${data.length} إعلان`):(currentLang==="en"?"No listings have been published yet. Be the first to post!":"لا توجد إعلانات منشورة حاليًا. كن أول من يضيف إعلانًا!");
+    $("#listingGrid").innerHTML=hydrated.map(renderListing).join("");
   }
   async function loadFavorites(){
     favoriteIds=new Set();
@@ -91,9 +117,10 @@
     const ids=(data||[]).map(x=>x.listing_id);
     if(!ids.length){toast(currentLang==="en"?"Your favorites list is empty":"قائمة المفضلة فارغة");return;}
     currentFilter=""; $("#categoryFilter").value=""; $("#searchInput").value="";
-    const {data:listings,error:listingError}=await supabase.from("listings").select("id,title,description,category,listing_type,price,currency,country,city,created_at,whatsapp,telegram,phone,show_contact,image_url,profiles(username,display_name)").in("id",ids).eq("status","active");
+    const {data:listings,error:listingError}=await supabase.from("listings").select("id,owner_id,title,description,category,listing_type,price,currency,country,city,created_at,whatsapp,telegram,phone,show_contact,image_url").in("id",ids).eq("status","active");
     if(listingError){toast("تعذر تحميل الإعلانات المحفوظة");return;}
-    favoriteIds=new Set(ids); $("#listingStatus").textContent=currentLang==="en"?"Your saved listings":"إعلاناتك المحفوظة"; $("#listingGrid").innerHTML=(listings||[]).map(renderListing).join(""); close("accountDialog"); $("#listings").scrollIntoView({behavior:"smooth"});
+    const hydrated=await attachListingProfiles(listings||[]);
+    favoriteIds=new Set(ids); $("#listingStatus").textContent=currentLang==="en"?"Your saved listings":"إعلاناتك المحفوظة"; $("#listingGrid").innerHTML=hydrated.map(renderListing).join(""); close("accountDialog"); $("#listings").scrollIntoView({behavior:"smooth"});
   }
   function renderListing(x){
     const en=currentLang==="en", p=x.profiles||{}, contact=x.show_contact;
@@ -118,7 +145,7 @@
         if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("أدخل بريدًا إلكترونيًا صحيحًا لإنشاء الحساب.");
         const username=$("#username").value.trim().toLowerCase();
         if(!/^[a-z0-9_]{3,24}$/.test(username)) throw new Error("اسم المستخدم يجب أن يكون 3–24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _");
-        const {data,error}=await supabase.auth.signUp({email,password,options:{data:{username,display_name:$("#displayName").value.trim()||username,phone:(($("#signupPhone").value.trim().startsWith("+")?"":$("#countryCode").value.split(" ")[0])+$("#signupPhone").value.trim().replace(/^0/,"")),whatsapp:(($("#signupWhatsapp").value.trim().startsWith("+")?"":$("#countryCode").value.split(" ")[0])+$("#signupWhatsapp").value.trim().replace(/^0/,""))}}});
+        const {data,error}=await supabase.auth.signUp({email,password,options:{data:{username,display_name:$("#displayName").value.trim()||username,phone:fullPhone("signupPhone"),whatsapp:fullPhone("signupWhatsapp")}}});
         if(error) throw error;
         if(data.session){session=data.session;await refreshProfile();close("authDialog");toast("تم إنشاء حسابك بنجاح.");}
         else $("#authMessage").textContent="تم إرسال طلب التسجيل. إذا كان تأكيد البريد مفعّلًا، افتح رسالة التأكيد ثم سجل الدخول.";
@@ -180,12 +207,32 @@
     if(error){toast("تعذر حذف الإعلان: "+error.message);return;}
     toast("تم حذف الإعلان."); await openMyListings(); await loadListings();
   }
+  async function handleProfileSave(e){
+    e.preventDefault(); if(!session?.user){toast("سجّل الدخول أولًا.");return;}
+    const username=$("#profileUsername").value.trim().toLowerCase();
+    if(!/^[a-z0-9_]{3,24}$/.test(username)){ $("#profileMessage").textContent="اسم المستخدم يجب أن يكون 3–24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _";return;}
+    const payload={username,display_name:$("#profileDisplayName").value.trim(),phone:$("#profilePhone").value.trim()||null,whatsapp:$("#profileWhatsapp").value.trim()||null,bio:$("#profileBio").value.trim()||null};
+    const file=$("#profileAvatar").files?.[0];
+    if(file){
+      if(file.size>3*1024*1024 || !/^image\/(jpeg|png|webp)$/.test(file.type)){ $("#profileMessage").textContent="اختر صورة JPG أو PNG أو WebP لا تتجاوز 3 ميجابايت.";return;}
+      const ext=(file.name.split(".").pop()||"jpg").toLowerCase(); const path=`${session.user.id}/${crypto.randomUUID()}.${ext}`;
+      const up=await supabase.storage.from("wasla-avatars").upload(path,file,{upsert:false,contentType:file.type});
+      if(up.error){$("#profileMessage").textContent="تعذر رفع الصورة: "+up.error.message;return;}
+      payload.avatar_url=supabase.storage.from("wasla-avatars").getPublicUrl(path).data.publicUrl;
+    }
+    $("#saveProfile").disabled=true;$("#profileMessage").textContent="جاري حفظ بياناتك...";
+    const {error}=await supabase.from("profiles").update(payload).eq("id",session.user.id);
+    $("#saveProfile").disabled=false;
+    if(error){$("#profileMessage").textContent=error.message;return;}
+    await refreshProfile();$("#profileMessage").textContent="تم حفظ بيانات الحساب.";$("#profileAvatar").value="";toast("تم تحديث حسابك.");
+  }
   async function openAdmin(){
     if(!isAdmin()){toast("ليس لديك صلاحية الوصول إلى لوحة الإدارة.");return;}
     show("adminDialog"); const box=$("#adminListings"); box.innerHTML="جاري التحميل...";
-    const {data,error}=await supabase.from("listings").select("id,title,category,status,created_at,profiles(username)").order("created_at",{ascending:false}).limit(100);
+    const {data,error}=await supabase.from("listings").select("id,owner_id,title,category,status,created_at").order("created_at",{ascending:false}).limit(100);
     if(error){box.textContent=error.message;return;}
-    box.innerHTML=data.map(x=>`<div class="admin-row"><div><b>${escapeHtml(x.title)}</b><small>${escapeHtml(x.category)} · ${escapeHtml(x.profiles?.username||"")} · ${escapeHtml(x.status)}</small></div><div class="admin-buttons"><button data-approve="${x.id}">نشر</button><button data-reject="${x.id}">رفض</button><button data-delete="${x.id}">حذف</button></div></div>`).join("")||"لا توجد إعلانات.";
+    const hydrated=await attachListingProfiles(data||[]);
+    box.innerHTML=hydrated.map(x=>`<div class="admin-row"><div><b>${escapeHtml(x.title)}</b><small>${escapeHtml(x.category)} · ${escapeHtml(x.profiles?.username||"")} · ${escapeHtml(x.status)}</small></div><div class="admin-buttons"><button data-approve="${x.id}">نشر</button><button data-reject="${x.id}">رفض</button><button data-delete="${x.id}">حذف</button></div></div>`).join("")||"لا توجد إعلانات.";
   }
   async function adminAction(id,patch,remove=false){
     if(!isAdmin())return;
@@ -249,7 +296,7 @@
     "باستخدام وصلة، توافق على نشر محتوى قانوني وصحيح، واحترام حقوق الآخرين، وعدم استخدام المنصة للاحتيال أو الإساءة أو نشر محتوى مخالف. يحق للإدارة مراجعة الإعلانات أو إخفاؤها عند مخالفة الشروط.":"By using Wasla, you agree to post lawful content, respect others’ rights and avoid fraud or abuse. Listings may be reviewed or removed when they violate these terms.","تُستخدم بيانات الحساب لتشغيل خدمات المنصة وإدارة الإعلانات. لا تظهر وسائل التواصل إلا إذا اخترت إظهارها في إعلانك. تجنب مشاركة كلمات المرور أو البيانات الحساسة.":"Account information is used to operate the platform. Contact details appear only when you choose to show them. Never share passwords or sensitive information.",
     "وصلة — منصة عالمية تجمع المستقلين والعملاء والفرص في مساحة واحدة.":"Wasla — a global platform connecting freelancers, clients and opportunities.","استكشف":"Explore","روابطنا":"Our links","مطور AH13":"AH13 developer","حسابك":"Your account","أحدث الإعلانات":"Latest listings","كيف تعمل":"How it works",
     "مرحبًا بك":"Welcome","سجل أو ادخل إلى حسابك للمتابعة.":"Sign up or log in to continue.","حساب جديد":"Sign up","اسمك":"Your name","3–24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _":"3–24 lowercase English letters, numbers or underscores","رقم الهاتف مع مفتاح الدولة":"Phone number with country code","اختر مفتاح الدولة":"Choose country code","كلمة المرور":"Password","8 أحرف على الأقل":"At least 8 characters","أعد كتابة كلمة المرور":"Re-enter your password","شارك فرصتك":"Share your opportunity","املأ التفاصيل ليظهر إعلانك بعد مراجعة إعدادات النشر.":"Complete the details. Your listing will appear after review.","عنوان الإعلان":"Listing title","اكتب عنوانًا واضحًا":"Enter a clear title","القسم":"Category","نوع الإعلان":"Listing type","خدمة":"Service","مشروع":"Project","وظيفة":"Job","إعلان للبيع":"For sale","طلب خدمة":"Service request","السعر (اختياري)":"Price (optional)","اشرح ما تقدمه أو ما تبحث عنه...":"Describe what you offer or need...","رقم واتساب (اختياري)":"WhatsApp number (optional)","مثال: 2010xxxxxxx":"Example: 2010xxxxxxx","رابط تيليجرام (اختياري)":"Telegram link (optional)","رقم الهاتف (اختياري)":"Phone number (optional)","مثال: أحتاج تصميم متجر إلكتروني":"Example: I need an online store design","إظهار وسائل التواصل في الإعلان":"Show contact details on the listing","إدارة إعلاناتك":"Manage your listings","يمكنك تعديل بيانات إعلانك أو حذفه. النشر يظل خاضعًا لمراجعة الإدارة.":"Edit or delete your listings. Publishing remains subject to review.","حسابي":"My account","إدارة وصلة":"Manage Wasla","مراجعة الإعلانات وإدارتها.":"Review and manage listings.","إعلاناتي":"My listings","لوحة الإدارة":"Admin panel","تسجيل الخروج":"Log out","تعديل":"Edit","حذف":"Delete","نشر":"Publish","رفض":"Reject","العملة":"Currency","الدولة":"Country","المدينة":"City","اكتب الدولة":"Enter country","المدينة أو المنطقة":"City or region","جنيه مصري":"Egyptian Pound",
-    "ابحث عن خدمة، مشروع، وظيفة أو إعلان...":"Search for services, projects, jobs or listings...","ابحث الآن":"Search now","الأكثر بحثًا:":"Popular searches:","خدمات مصغرة":"Microservices","مشاريع وأعمال":"Projects & Business","وظائف عن بعد":"Remote Jobs","السوق والإعلانات":"Marketplace","برمجة وتقنية":"Technology","تطوير مواقع":"Web Development","تطبيقات الهاتف":"Mobile Apps","ذكاء اصطناعي":"Artificial Intelligence","استشارات وأعمال":"Business Consulting","سيارات":"Cars","صحة ولياقة":"Health & Fitness","تصوير وفيديو":"Photo & Video","أخرى":"Other","جميع المجالات":"All categories","تصفح المجالات والإعلانات":"Browse categories and listings","تصفح الإعلانات":"Browse listings","تصفح الخدمات":"Browse services","تصفح المشاريع":"Browse projects","الخدمات المنزلية":"Home Services","الاستشارات والأعمال":"Business Consulting","السيارات":"Cars","الصحة واللياقة":"Health & Fitness","التصوير والفيديو":"Photo & Video","أقسام أخرى":"Other categories"
+    "ابحث عن خدمة، مشروع، وظيفة أو إعلان...":"Search for services, projects, jobs or listings...","ابحث الآن":"Search now","الأكثر بحثًا:":"Popular searches:","خدمات مصغرة":"Microservices","مشاريع وأعمال":"Projects & Business","وظائف عن بعد":"Remote Jobs","السوق والإعلانات":"Marketplace","برمجة وتقنية":"Technology","تطوير مواقع":"Web Development","تطبيقات الهاتف":"Mobile Apps","ذكاء اصطناعي":"Artificial Intelligence","استشارات وأعمال":"Business Consulting","سيارات":"Cars","صحة ولياقة":"Health & Fitness","تصوير وفيديو":"Photo & Video","أخرى":"Other","جميع المجالات":"All categories","تصفح المجالات والإعلانات":"Browse categories and listings","تصفح الإعلانات":"Browse listings","تصفح الخدمات":"Browse services","تصفح المشاريع":"Browse projects","الخدمات المنزلية":"Home Services","الاستشارات والأعمال":"Business Consulting","السيارات":"Cars","الصحة واللياقة":"Health & Fitness","التصوير والفيديو":"Photo & Video","أقسام أخرى":"Other categories","صورة الحساب":"Profile photo","اسم العرض":"Display name","اسم المستخدم":"Username","رقم الهاتف":"Phone number","رقم واتساب":"WhatsApp number","نبذة عنك":"About you","اكتب نبذة قصيرة عنك":"Write a short bio","حفظ بيانات الحساب":"Save profile","حدّث بياناتك وصورتك ووسائل التواصل.":"Update your details, photo and contact methods.","＋ نشر إعلان":"＋ Post listing"
   };
   function translatePage(lang){
     currentLang=lang; const en=lang==="en"; document.documentElement.lang=lang; document.documentElement.dir=en?"ltr":"rtl";
@@ -307,6 +354,8 @@
     $$('[data-category-link]').forEach(a=>a.onclick=()=>{currentFilter=a.dataset.categoryLink;$("#categoryFilter").value=currentFilter;loadListings();});
     $("#drawerLogin").onclick=()=>{drawerClose(); if(session){show("accountDialog");}else{setAuthMode("login");show("authDialog");}};
     $("#drawerPost").onclick=()=>{drawerClose();if(session){editingListingId=null;$("#postForm").reset();$("#postDialog .modal-heading h2").textContent="أضف إعلانًا جديدًا";show("postDialog");}else{setAuthMode("signup");show("authDialog");}};
+    $("#drawerAdmin").onclick=()=>{drawerClose();openAdmin();};
+    $("#headerPost").onclick=()=>session?show("postDialog"):(setAuthMode("signup"),show("authDialog"));
     $("#themeToggle").onclick=toggleTheme; $("#themeTopToggle").onclick=toggleTheme;
     try{if(localStorage.getItem("wasla-theme")==="dark")document.body.classList.add("dark");}catch(e){}
     ["#themeToggle"].forEach(sel=>{const b=$(sel);if(b)b.textContent=document.body.classList.contains("dark")?"☀ الوضع النهاري":"☾ الوضع الليلي";});
@@ -324,10 +373,13 @@
     if($("#featurePost")) $("#featurePost").onclick=()=>session?show("postDialog"):(setAuthMode("signup"),show("authDialog"));
     if($("#postOpen")) $("#postOpen").onclick=()=>session?show("postDialog"):(setAuthMode("signup"),show("authDialog"));
     $("#ctaSignup").onclick=()=>{setAuthMode("signup");show("authDialog");};
-    if($("#accountBtn")) $("#accountBtn").onclick=()=>show("accountDialog");
+    if($("#accountBtn")) $("#accountBtn").onclick=()=>session?show("accountDialog"):(setAuthMode("login"),show("authDialog"));
+    $("#profileForm").onsubmit=handleProfileSave;
+    $("#profileAvatar").onchange=()=>{const f=$("#profileAvatar").files?.[0];if(f)$("#profilePreview").src=URL.createObjectURL(f);};
     $("#footerAuth").onclick=()=>{setAuthMode("login");show("authDialog");};
     $("#footerPost").onclick=()=>session?show("postDialog"):(setAuthMode("signup"),show("authDialog"));
     $("#authForm").onsubmit=handleAuth; $("#postForm").onsubmit=handlePost;
+    initPhoneWidgets();
     $$('[data-auth-mode]').forEach(b=>b.onclick=()=>setAuthMode(b.dataset.authMode));
     $$('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='postDialog')editingListingId=null;close(b.dataset.close);});
     $("#signOut").onclick=async()=>{await supabase.auth.signOut();session=null;profile=null;updateHeader();close("accountDialog");toast("تم تسجيل الخروج.");};
