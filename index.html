@@ -20,17 +20,23 @@
   <link rel="icon" href="./assets/wasla-logo.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
+  <style>
+    .site-header{direction:rtl;gap:12px}.menu-toggle{display:inline-flex!important;align-items:center;justify-content:center;order:0;flex:0 0 44px}.brand{order:1;margin-inline-end:auto}.header-actions{order:2;gap:7px}.header-avatar{display:inline-grid;place-items:center;padding:0;overflow:hidden;border:2px solid #d8eaf5}.header-avatar img{width:100%;height:100%;object-fit:cover}.header-avatar span{font-size:16px}.profile-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.profile-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800}.profile-form input,.profile-form textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--white);color:var(--ink)}.profile-photo-row{grid-column:1/-1;display:flex;align-items:center;gap:16px}.profile-photo-row img{width:86px;height:86px;border-radius:50%;object-fit:cover;border:3px solid #d8edf8}.profile-photo-row label{flex:1}.profile-form .full-field{grid-column:1/-1}.iti{width:100%;direction:ltr}.iti input{width:100%;padding-left:88px!important}.iti__country-list{z-index:3000;max-width:min(330px,80vw)}.header-actions #headerPost{white-space:nowrap}.account-actions{margin-top:16px}.side-drawer{right:0!important;left:auto!important}.side-drawer.open{transform:translateX(0)!important}@media(max-width:760px){.site-header{height:70px;padding-inline:10px;gap:7px}.header-actions{gap:4px}.header-actions #assistantTop{display:inline-flex;font-size:10px;padding:7px}.header-actions #langBtn,.header-actions #themeTopToggle{display:inline-flex;padding:7px 9px;font-size:11px}.header-actions #headerPost,.header-actions #accountBtn{display:none}.brand{font-size:18px;margin-inline-end:auto}.brand img{width:40px;height:40px}.menu-toggle{min-width:40px;min-height:40px}.profile-form{grid-template-columns:1fr}.profile-form .full-field,.profile-photo-row{grid-column:1}.profile-photo-row img{width:70px;height:70px}}
+    body.dark .profile-form input,body.dark .profile-form textarea{background:#0d1928;color:#e7edf5;border-color:#34485f}
+  </style>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"وصلة","url":"https://wasla.ah13-ar.com/","description":"منصة عالمية للخدمات المستقلة والمشاريع والوظائف والسوق والإعلانات","inLanguage":["ar","en"],"potentialAction":{"@type":"SearchAction","target":"https://wasla.ah13-ar.com/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
 </head>
 <body>
   <div class="announcement">وصلة تجمع الفرص والخدمات في مكان واحد <span>✦</span> ابدأ رحلتك الآن</div>
   <header class="site-header">
+    <button class="menu-toggle" id="menuToggle" aria-label="فتح القائمة" aria-expanded="false">☰</button>
     <a class="brand" href="#home" aria-label="وصلة الرئيسية">
       <img src="./assets/wasla-logo.png" alt="شعار وصلة">
       <span>وصلة</span>
     </a>
-    <button class="menu-toggle" id="menuToggle" aria-label="فتح القائمة" aria-expanded="false">☰</button>
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
     <aside class="side-drawer" id="sideDrawer" aria-label="القائمة الرئيسية">
       <div class="drawer-head"><b>قائمة وصلة</b><button id="drawerClose" aria-label="إغلاق القائمة">×</button></div>
@@ -46,11 +52,12 @@
       <div class="drawer-sep">خدمات وروابط خارجية</div>
       <a href="https://carmasr.ah13-ar.com/" target="_blank" rel="noopener">🚘 كار مصر</a><a href="https://webstore.ah13-ar.com/" target="_blank" rel="noopener">▣ Web Store</a><a href="https://ah13-ar.com/" target="_blank" rel="noopener">✦ مطور الموقع AH13</a>
       <div class="drawer-sep">حسابك والمعلومات</div>
-      <button type="button" id="drawerLogin">تسجيل الدخول / إنشاء حساب</button><button type="button" id="drawerPost">أضف إعلانك أو خدمتك</button><a href="#terms">شروط الاستخدام</a><a href="#privacy">سياسة الخصوصية</a><button type="button" id="themeToggle" class="drawer-theme">☾ الوضع الليلي / النهاري</button><a href="#install">تنزيل التطبيق</a><a href="https://ah13-ar.com/" target="_blank" rel="noopener">تواصل مع مطور الموقع AH13</a>
+      <button type="button" id="drawerLogin">تسجيل الدخول / إنشاء حساب</button><button type="button" id="drawerPost">أضف إعلانك أو خدمتك</button><button type="button" id="drawerAdmin" class="hidden">لوحة الإدارة</button><a href="#terms">شروط الاستخدام</a><a href="#privacy">سياسة الخصوصية</a><button type="button" id="themeToggle" class="drawer-theme">☾ الوضع الليلي / النهاري</button><a href="#install">تنزيل التطبيق</a><a href="https://ah13-ar.com/" target="_blank" rel="noopener">تواصل مع مطور الموقع AH13</a>
     </aside>
     <div class="header-actions">
       <button class="btn btn-light" id="langBtn" aria-label="تغيير اللغة">EN</button><button class="btn btn-outline" id="themeTopToggle" aria-label="الوضع الليلي أو النهاري">☾</button><a class="btn btn-light" href="#assistant" id="assistantTop">مساعد وصلة ✦</a>
-      
+      <button class="btn btn-outline" id="headerPost" type="button">＋ نشر إعلان</button>
+      <button class="avatar header-avatar" id="accountBtn" type="button" aria-label="الحساب" title="حسابي"><span>ح</span></button>
     </div>
   </header>
 
@@ -132,8 +139,7 @@
     <form id="authForm">
       <label id="nameLabel">اسم العرض<input id="displayName" autocomplete="name" placeholder="اسمك"></label>
       <label id="usernameLabel">اسم المستخدم (فريد)<input id="username" autocomplete="username" minlength="3" maxlength="24" placeholder="username" pattern="[a-z0-9_]{3,24}"><small>3–24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _</small></label>
-      <label id="signupPhoneLabel">رقم الهاتف<input id="signupPhone" type="tel" placeholder="رقم الهاتف مع مفتاح الدولة"></label><label id="signupWhatsappLabel">رقم واتساب<input id="signupWhatsapp" type="tel" placeholder="رقم واتساب مع مفتاح الدولة"></label>
-      <label id="countryCodeLabel">مفتاح الدولة<input id="countryCode" list="arabCountries" placeholder="اختر مفتاح الدولة" value="+20"></label><datalist id="arabCountries"><option value="+20 مصر"></option><option value="+966 السعودية"></option><option value="+971 الإمارات"></option><option value="+965 الكويت"></option><option value="+974 قطر"></option><option value="+973 البحرين"></option><option value="+968 عمان"></option><option value="+962 الأردن"></option><option value="+961 لبنان"></option><option value="+963 سوريا"></option><option value="+964 العراق"></option><option value="+970 فلسطين"></option><option value="+967 اليمن"></option><option value="+212 المغرب"></option><option value="+213 الجزائر"></option><option value="+216 تونس"></option><option value="+218 ليبيا"></option><option value="+249 السودان"></option><option value="+222 موريتانيا"></option><option value="+253 جيبوتي"></option><option value="+252 الصومال"></option><option value="+269 جزر القمر"></option><option value="+1 الولايات المتحدة وكندا"></option><option value="+44 المملكة المتحدة"></option><option value="+353 أيرلندا"></option><option value="+49 ألمانيا"></option><option value="+33 فرنسا"></option><option value="+34 إسبانيا"></option><option value="+39 إيطاليا"></option><option value="+31 هولندا"></option><option value="+90 تركيا"></option><option value="+91 الهند"></option><option value="+92 باكستان"></option><option value="+880 بنغلاديش"></option><option value="+86 الصين"></option><option value="+81 اليابان"></option><option value="+82 كوريا الجنوبية"></option><option value="+61 أستراليا"></option><option value="+64 نيوزيلندا"></option><option value="+55 البرازيل"></option><option value="+52 المكسيك"></option><option value="+27 جنوب أفريقيا"></option></datalist>
+      <label id="signupPhoneLabel">رقم الهاتف<input id="signupPhone" type="tel" autocomplete="tel" placeholder="اختر الدولة واكتب رقم الهاتف"></label><label id="signupWhatsappLabel">رقم واتساب<input id="signupWhatsapp" type="tel" autocomplete="tel" placeholder="اختر الدولة واكتب رقم واتساب"></label>
       <label id="identityLabel">البريد الإلكتروني أو اسم المستخدم<input id="email" type="text" required autocomplete="username" placeholder="name@example.com أو username"></label>
       <label>كلمة المرور <span class="password-wrap"><input id="password" type="password" required minlength="8" autocomplete="new-password" placeholder="8 أحرف على الأقل"><button type="button" class="password-eye" data-eye="password" aria-label="إظهار كلمة المرور">◉</button></span></label>
       <label id="confirmPasswordLabel">تأكيد كلمة المرور <span class="password-wrap"><input id="confirmPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور"><button type="button" class="password-eye" data-eye="confirmPassword" aria-label="إظهار تأكيد كلمة المرور">◉</button></span></label>
@@ -166,8 +172,17 @@
     <div id="myListingsBox" class="admin-list"></div>
   </dialog>
 
-  <dialog id="accountDialog" class="modal">
-    <button class="modal-close" data-close="accountDialog">×</button><div class="modal-heading"><span class="eyebrow">حسابك على وصلة</span><h2 id="accountName">حسابي</h2></div>
+  <dialog id="accountDialog" class="modal modal-wide">
+    <button class="modal-close" data-close="accountDialog">×</button><div class="modal-heading"><span class="eyebrow">حسابك على وصلة</span><h2 id="accountName">حسابي</h2><p>حدّث بياناتك وصورتك ووسائل التواصل.</p></div>
+    <form id="profileForm" class="profile-form">
+      <div class="profile-photo-row"><img id="profilePreview" src="./assets/wasla-logo.png" alt="صورة الحساب"><label>صورة الحساب<input id="profileAvatar" type="file" accept="image/jpeg,image/png,image/webp"></label></div>
+      <label>اسم العرض<input id="profileDisplayName" maxlength="80" required></label>
+      <label>اسم المستخدم<input id="profileUsername" minlength="3" maxlength="24" pattern="[a-z0-9_]{3,24}" required></label>
+      <label>رقم الهاتف<input id="profilePhone" type="tel"></label>
+      <label>رقم واتساب<input id="profileWhatsapp" type="tel"></label>
+      <label class="full-field">نبذة عنك<textarea id="profileBio" rows="3" maxlength="500" placeholder="اكتب نبذة قصيرة عنك"></textarea></label>
+      <button class="btn btn-primary btn-block full-field" id="saveProfile" type="submit">حفظ بيانات الحساب</button><p id="profileMessage" class="form-message full-field"></p>
+    </form>
     <div class="account-actions"><button class="btn btn-outline btn-block" id="myListings">إعلاناتي</button><button class="btn btn-outline btn-block" id="myFavorites">المفضلة ♥</button><button class="btn btn-outline btn-block hidden" id="adminOpen">لوحة الإدارة</button><button class="btn btn-primary btn-block" id="signOut">تسجيل الخروج</button></div>
     <div id="accountMessage" class="form-message"></div>
   </dialog>
