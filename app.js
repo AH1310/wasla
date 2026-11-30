@@ -8,8 +8,7 @@
   let favoriteIds = new Set();
   let phoneWidgetsReady = false;
   const phoneWidgetInstances = new Map();
-  const ready = !!(window.supabase && C.SUPABASE_URL && C.SUPABASE_ANON_KEY);
-  if (ready) supabase = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
+  let ready = false, backendStarted = false;
   const escapeHtml = (v="") => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const toast = (msg) => { const el=$("#toast"); el.textContent=msg; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),3200); };
   const show = id => { const d=$("#"+id); if(d && !d.open) d.showModal(); };
@@ -17,7 +16,10 @@
   const isAdmin = () => !!(session?.user?.email && profile?.role==="admin" && session.user.email.toLowerCase()===String(C.ADMIN_EMAIL).toLowerCase());
   const arabPhoneCountries = ["eg","sa","ae","kw","qa","bh","om","jo","lb","sy","iq","ps","ye","sd","ly","tn","dz","ma","mr","so","dj","km"];
   function initPhoneInputs(){
-    if(!window.intlTelInput)return false;
+    if(!window.intlTelInput){
+      if(!document.getElementById("intlTelInputScript")){const script=document.createElement("script");script.id="intlTelInputScript";script.src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js";script.async=true;script.onload=()=>initPhoneInputs();script.onerror=()=>console.warn("Phone country selector unavailable.");document.head.appendChild(script);}
+      return false;
+    }
     ["#signupPhone","#signupWhatsapp","#profilePhone","#profileWhatsapp"].forEach(sel=>{const input=$(sel);if(input&&!phoneWidgetInstances.has(sel))phoneWidgetInstances.set(sel,window.intlTelInput(input,{initialCountry:"eg",preferredCountries:arabPhoneCountries,separateDialCode:true,nationalMode:false,utilsScript:"https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js"}));});
     phoneWidgetsReady=true;return true;
   }
@@ -390,12 +392,24 @@
     $("#installButton").onclick=async()=>{if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;$("#installStatus").textContent=choice.outcome==="accepted"?"تم قبول تثبيت وصلة.":"تم إلغاء التثبيت. يمكنك المحاولة لاحقًا من قائمة المتصفح.";deferredInstallPrompt=null;}else{$("#installStatus").textContent="إذا كان متصفحك يدعم التثبيت، افتح قائمة المتصفح واختر Install app أو Add to Home Screen ثم وافق.";}};
     if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(err=>console.warn("Service worker:",err)));
   }
-  async function init(){
-    await fillCategories();wire();
-    if(!ready){$("#listingStatus").textContent="";return;}
-    const {data}=await supabase.auth.getSession();session=data.session;
-    await refreshProfile();await loadFavorites();await loadListings();
-    supabase.auth.onAuthStateChange(async(_event,s)=>{session=s;await refreshProfile();await loadFavorites();await loadListings();});
+  function bootBackend(){
+    if(backendStarted||!window.supabase||!C.SUPABASE_URL||!C.SUPABASE_ANON_KEY)return;
+    backendStarted=true;
+    try{
+      supabase=window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});ready=true;
+      const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Backend connection timed out")),3500));
+      Promise.race([supabase.auth.getSession(),timeout]).then(async({data})=>{
+        session=data.session;await refreshProfile();await loadFavorites();await loadListings();
+        supabase.auth.onAuthStateChange(async(_event,s)=>{session=s;await refreshProfile();await loadFavorites();await loadListings();});
+      }).catch(err=>{console.warn("Backend is slow or unavailable:",err);const status=$("#listingStatus");if(status)status.textContent="الخدمة بطيئة مؤقتًا. يمكنك تصفح الموقع والمحاولة مجددًا.";});
+    }catch(err){console.warn("Backend initialization failed:",err);backendStarted=false;}
   }
+  function loadSupabase(){
+    if(window.supabase){bootBackend();return;}
+    const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";script.async=true;
+    script.onload=bootBackend;script.onerror=()=>{const status=$("#listingStatus");if(status)status.textContent="تعذر الاتصال بالخدمة الآن. يمكنك تصفح الموقع.";};document.head.appendChild(script);
+    setTimeout(()=>{if(!window.supabase){const status=$("#listingStatus");if(status)status.textContent="الخدمة بطيئة حاليًا. يمكنك تصفح الموقع.";}},3500);
+  }
+  async function init(){wire();initPhoneInputs();fillCategories().catch(err=>console.warn("Categories could not be loaded yet:",err));loadSupabase();}
   init();
 })();
