@@ -32,14 +32,14 @@
 <body>
   <div class="announcement">وصلة تجمع الفرص والخدمات في مكان واحد <span>✦</span> ابدأ رحلتك الآن</div>
   <header class="site-header">
-    <button class="menu-toggle" id="menuToggle" aria-label="فتح القائمة" aria-expanded="false">☰</button>
+    <button class="menu-toggle" id="menuToggle" aria-label="فتح القائمة" aria-expanded="false" aria-controls="sideDrawer">☰</button>
     <a class="brand" href="#home" aria-label="وصلة الرئيسية">
       <img src="./assets/wasla-logo.png" alt="شعار وصلة">
       <span>وصلة</span>
     </a>
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
     <aside class="side-drawer" id="sideDrawer" aria-label="القائمة الرئيسية">
-      <div class="drawer-head"><b>قائمة وصلة</b><button id="drawerClose" aria-label="إغلاق القائمة">×</button></div>
+      <div class="drawer-head"><b>قائمة وصلة</b><button id="drawerClose" type="button" aria-label="إغلاق القائمة">×</button></div>
       <a href="#home">الرئيسية</a>
       <a href="#assistant" id="drawerAssistant">✦ مساعد وصلة</a>
       <button type="button" id="drawerCategoriesToggle" aria-expanded="false">كل الأقسام　⌄</button>
