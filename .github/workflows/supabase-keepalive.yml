@@ -1,4 +1,6 @@
+
 name: Keep Supabase active
+
 on:
   schedule:
     - cron: "10 7,13,19 * * *"
@@ -7,15 +9,33 @@ on:
 jobs:
   ping-supabase:
     runs-on: ubuntu-latest
+    timeout-minutes: 2
+
     steps:
-      - name: Send a read-only database request
+      - name: Ping Supabase REST API
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+
         run: |
+          set -e
+
           test -n "$SUPABASE_URL"
           test -n "$SUPABASE_PUBLISHABLE_KEY"
-          curl --fail-with-body --silent --show-error --get "$SUPABASE_URL/rest/v1/listings" \
+
+          curl \
+            --fail-with-body \
+            --silent \
+            --show-error \
+            --get \
+            --retry 3 \
+            --retry-delay 5 \
+            --retry-all-errors \
+            --connect-timeout 15 \
+            --max-time 30 \
+            "$SUPABASE_URL/rest/v1/listings" \
             --data-urlencode "select=id" \
             --data-urlencode "limit=1" \
             --header "apikey: $SUPABASE_PUBLISHABLE_KEY"
+
+          echo "Supabase ping completed successfully."
