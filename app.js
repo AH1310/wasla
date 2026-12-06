@@ -2,7 +2,7 @@
   "use strict";
   const C = window.WASLA_CONFIG || {};
   const $ = (s) => document.querySelector(s);
-  const $ = (s) => [...document.querySelectorAll(s)];
+  const $$ = (s) => [...document.querySelectorAll(s)];
   const verifiedBadge = () => '<span class="wasla-verified" role="img" aria-label="حساب موثق" title="حساب موثق"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#1877f2" d="M24 1.5c3.8 0 5.2 4.2 8.7 5.1 3.6.9 7.2-1.8 10.2.9 2.8 2.8.1 6.6 1 10.1.9 3.6 5.1 5 5.1 8.9s-4.2 5.2-5.1 8.7c-.9 3.6 1.8 7.2-1 10.1-2.8 2.9-6.5.2-10.1 1.1-3.5.9-4.9 5.1-8.8 5.1s-5.3-4.2-8.8-5.1c-3.6-.9-7.3 1.8-10.1-1.1-2.8-2.9-.1-6.5-1-10.1C3.2 31.7-1 30.3-1 26.5s4.2-5.3 5.1-8.9c.9-3.5-1.8-7.3 1-10.1 2.9-2.7 6.6 0 10.2-.9C19 5.7 20.3 1.5 24 1.5Z" transform="translate(1 0)"/><path d="m13.5 24.5 7.1 7.1L35 17.2" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
   let adminNotificationUsers=[];let adminNotificationSelected=new Set();
   const arabCountries = ["مصر","السعودية","الإمارات","الكويت","قطر","البحرين","عمان","الأردن","لبنان","سوريا","العراق","فلسطين","اليمن","المغرب","الجزائر","تونس","ليبيا","السودان","موريتانيا","الصومال","جيبوتي","جزر القمر"];
@@ -283,9 +283,9 @@
     const {data,error}=await supabase.from("listings").select("id,title,category,listing_type,price,currency,status,created_at").eq("owner_id",session.user.id).order("created_at",{ascending:false}).limit(1000);
     if(error){toast("تعذر تصدير التقارير: "+error.message);return;}
     const cols=["رقم الإعلان","العنوان","القسم","النوع","السعر المعلن","العملة","الحالة","تاريخ النشر"];
-    const cell=value=>{let s=String(value??"").replace(/[\\r\\n]+/g," ");if(/^[=+@\\-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+    const cell=value=>{let s=String(value??"").replace(/[\r\n]+/g," ");if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
     const rows=(data||[]).map(x=>[x.id,x.title,x.category,x.listing_type,x.price,x.currency,x.status,x.created_at]);
-    const csv="\\uFEFF"+[cols,...rows].map(row=>row.map(cell).join(",")).join("\\r\\n");
+    const csv="\uFEFF"+[cols,...rows].map(row=>row.map(cell).join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
     const link=document.createElement("a");link.href=url;link.download="wasla-my-reports.csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
     toast("تم تجهيز ملف التقارير.");
