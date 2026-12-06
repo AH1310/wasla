@@ -278,6 +278,18 @@
     if(error){box.textContent="تعذر تحميل الإعلانات: "+error.message;return;}
     box.innerHTML=(data||[]).map(x=>`<div class="admin-row"><div><b>${escapeHtml(x.title)}</b><small>${escapeHtml(x.category)} · ${escapeHtml(x.status)}</small></div><div class="admin-buttons"><button data-edit="${x.id}">تعديل</button><button data-remove="${x.id}">حذف</button></div></div>`).join("")||"لا توجد إعلانات في حسابك حتى الآن.";
   }
+  async function exportMyReports(){
+    if(!session?.user)return;
+    const {data,error}=await supabase.from("listings").select("id,title,category,listing_type,price,currency,status,created_at").eq("owner_id",session.user.id).order("created_at",{ascending:false}).limit(1000);
+    if(error){toast("تعذر تصدير التقارير: "+error.message);return;}
+    const cols=["رقم الإعلان","العنوان","القسم","النوع","السعر المعلن","العملة","الحالة","تاريخ النشر"];
+    const cell=value=>{let s=String(value??"").replace(/[\\r\\n]+/g," ");if(/^[=+@\\-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+    const rows=(data||[]).map(x=>[x.id,x.title,x.category,x.listing_type,x.price,x.currency,x.status,x.created_at]);
+    const csv="\\uFEFF"+[cols,...rows].map(row=>row.map(cell).join(",")).join("\\r\\n");
+    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+    const link=document.createElement("a");link.href=url;link.download="wasla-my-reports.csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    toast("تم تجهيز ملف التقارير.");
+  }
   async function loadMyReports(){
     if(!session?.user){setAuthMode("login");show("authDialog");return;}
     const box=$("#myReportsBox");if(!box)return;box.textContent="جاري حساب تقارير إعلاناتك...";
@@ -549,6 +561,7 @@
     $("#myListings").onclick=()=>{close("accountDialog");openMyListings();};
     $("#myListingsBox").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.edit)editMyListing(b.dataset.edit);if(b.dataset.remove)removeMyListing(b.dataset.remove);};
     $("#openMyReports").onclick=loadMyReports;
+    $("#exportMyReports").onclick=exportMyReports;
     $("#refreshListings").onclick=loadListings;
     const showProducts=()=>openCatalog("products");
     $("#browseProducts").onclick=showProducts;
