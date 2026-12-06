@@ -388,6 +388,8 @@ body.dark .compare-toggle.active{background:#173e31;color:#b8f0d0;border-color:#
 .investor-section{padding:76px max(6vw,22px);background:linear-gradient(145deg,#071b34,#123d72);color:#fff}.investor-head{max-width:780px;margin:0 auto 30px;text-align:center}.investor-head h2{font-size:clamp(28px,4vw,42px);margin:8px 0}.investor-head p{color:#d1e0ef;font-size:14px}.investor-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:1150px;margin:auto}.investor-card{padding:23px;border:1px solid #ffffff25;background:#ffffff0d;border-radius:16px}.investor-card span{font-size:25px;color:#5ed0f2}.investor-card h3{margin:8px 0;font-size:18px}.investor-card p{margin:0;color:#d1e0ef;font-size:12px;line-height:1.9}.investor-note{max-width:1150px;margin:18px auto 0;padding:14px 17px;background:#ffffff12;border-radius:12px;color:#d1e0ef;font-size:11px;line-height:1.9}.investor-cta{display:flex;justify-content:center;margin-top:22px}
 .admin-notification-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.admin-notification-form label{display:block;font-size:12px;font-weight:800;color:var(--ink)}.admin-notification-form input,.admin-notification-form textarea,.admin-notification-form select{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--ink)}.admin-notification-form .full{grid-column:1/-1}.notification-users{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px}.notification-user{display:flex;align-items:center;gap:9px;padding:8px;border-bottom:1px solid var(--line);font-size:12px}.notification-user:last-child{border:0}.notification-tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.notification-count{font-size:11px;color:var(--muted)}
 @media(max-width:720px){.investor-grid{grid-template-columns:1fr}.admin-notification-form{grid-template-columns:1fr}.admin-notification-form .full{grid-column:auto}}
+.my-listings-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}.my-listings-tools .form-hint{font-size:11px;color:var(--muted)}.seller-report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:15px 0}.seller-report-card{padding:16px;border:1px solid var(--line);border-radius:13px;background:var(--white)}.seller-report-card small{display:block;color:var(--muted);font-size:11px}.seller-report-card b{display:block;margin-top:5px;font-size:23px;color:var(--navy)}.seller-report-note{padding:13px;border-radius:10px;background:#fff6df;color:#775313;font-size:12px;line-height:1.9}.seller-report-table{width:100%;border-collapse:collapse;font-size:12px}.seller-report-table td,.seller-report-table th{padding:10px;border-bottom:1px solid var(--line);text-align:right}.seller-report-table th{color:var(--muted)}
+@media(max-width:560px){.seller-report-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -618,7 +620,14 @@ body.dark .compare-toggle.active{background:#173e31;color:#b8f0d0;border-color:#
 
   <dialog id="myListingsDialog" class="modal modal-wide">
     <button class="modal-close" data-close="myListingsDialog">×</button><div class="modal-heading"><span class="eyebrow">إدارة إعلاناتك</span><h2>إعلاناتي</h2><p>يمكنك تعديل بيانات إعلانك أو حذفه. النشر يظل خاضعًا لمراجعة الإدارة.</p></div>
+    <div class="my-listings-tools"><button type="button" class="btn btn-primary" id="openMyReports">عرض تقارير وأداء حسابي</button><span class="form-hint">إحصاءات مبنية على إعلاناتك الحالية، وليست أرباحًا محققة.</span></div>
     <div id="myListingsBox" class="admin-list"></div>
+  </dialog>
+
+  <dialog id="myReportsDialog" class="modal modal-wide">
+    <button class="modal-close" data-close="myReportsDialog" aria-label="إغلاق">×</button>
+    <div class="modal-heading"><span class="eyebrow">تحليلات وصلة</span><h2>تقارير وأداء حسابك</h2><p>ملخص المنتجات والخدمات التي نشرتها والأسعار المعلنة.</p></div>
+    <div id="myReportsBox" class="admin-list">جاري تحميل التقارير...</div>
   </dialog>
 
   <dialog id="feedbackDialog" class="modal">
