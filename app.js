@@ -278,6 +278,20 @@
     if(error){box.textContent="تعذر تحميل الإعلانات: "+error.message;return;}
     box.innerHTML=(data||[]).map(x=>`<div class="admin-row"><div><b>${escapeHtml(x.title)}</b><small>${escapeHtml(x.category)} · ${escapeHtml(x.status)}</small></div><div class="admin-buttons"><button data-edit="${x.id}">تعديل</button><button data-remove="${x.id}">حذف</button></div></div>`).join("")||"لا توجد إعلانات في حسابك حتى الآن.";
   }
+  async function loadMyReports(){
+    if(!session?.user){setAuthMode("login");show("authDialog");return;}
+    const box=$("#myReportsBox");if(!box)return;box.textContent="جاري حساب تقارير إعلاناتك...";
+    const {data,error}=await supabase.from("listings").select("id,title,category,listing_type,price,currency,status,created_at").eq("owner_id",session.user.id).order("created_at",{ascending:false}).limit(1000);
+    if(error){box.textContent="تعذر تحميل التقارير: "+error.message;return;}
+    const rows=data||[],products=rows.filter(x=>x.category==="منتجات"),services=rows.filter(x=>x.category!=="منتجات");
+    const active=rows.filter(x=>x.status==="active"),currencies=[...new Set(rows.filter(x=>x.price!==null&&x.price!==undefined).map(x=>x.currency||"بدون عملة"))];
+    const sumFor=list=>currencies.map(currency=>({currency,total:list.filter(x=>(x.currency||"بدون عملة")===currency&&x.price!==null&&x.price!==undefined).reduce((sum,x)=>sum+(Number(x.price)||0),0)})).filter(x=>x.total>0);
+    const fmt=(n,c)=>Number(n).toLocaleString(currentLang==="en"?"en-US":"ar-EG",{maximumFractionDigits:2})+" "+c;
+    const totals=[...sumFor(products).map(x=>({...x,kind:"قيمة أسعار المنتجات المعلنة"})),...sumFor(services).map(x=>({...x,kind:"قيمة أسعار الخدمات المعلنة"}))];
+    const cards=[["كل إعلاناتك",rows.length],["الإعلانات النشطة",active.length],["المنتجات",products.length],["الخدمات والمشاريع",services.length]];
+    box.innerHTML='<div class="seller-report-grid">'+cards.map(x=>'<div class="seller-report-card"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join("")+'</div><h3>قيمة الأسعار المعلنة حسب العملة</h3><table class="seller-report-table"><thead><tr><th>النوع</th><th>العملة</th><th>الإجمالي</th></tr></thead><tbody>'+totals.map(x=>'<tr><td>'+x.kind+'</td><td>'+escapeHtml(x.currency)+'</td><td>'+fmt(x.total,x.currency)+'</td></tr>').join("")+'</tbody></table>'+(totals.length?"":'<p>لا توجد أسعار رقمية مسجلة في إعلاناتك حتى الآن.</p>')+'<div class="seller-report-note"><b>تنبيه مالي:</b> هذه الأرقام تجمع الأسعار المكتوبة في الإعلانات فقط. لا تعني أن المنتجات بيعت أو أن الخدمات نُفذت، ولا تمثل دخلًا أو ربحًا أو عمولة محققة. الدفع والاتفاق يتمان خارج وصلة حاليًا، ولا يوجد سجل طلبات أو مدفوعات داخل المنصة.</div><h3>آخر إعلاناتك</h3>'+rows.slice(0,10).map(x=>'<div class="admin-row"><div><b>'+escapeHtml(x.title)+'</b><small>'+escapeHtml(x.category)+' · '+escapeHtml(x.status)+' · '+new Date(x.created_at).toLocaleDateString(currentLang==="en"?"en-US":"ar-EG")+'</small></div><div><b>'+(x.price==null?"تواصل لمعرفة السعر":fmt(x.price,x.currency||""))+'</b></div></div>').join("");
+    show("myReportsDialog");
+  }
   async function editMyListing(id){
     const {data,error}=await supabase.from("listings").select("*").eq("id",id).eq("owner_id",session.user.id).single();
     if(error||!data){toast("تعذر فتح الإعلان للتعديل.");return;}
@@ -534,6 +548,7 @@
     $("#adminOpen").onclick=()=>openAdmin("listings");
     $("#myListings").onclick=()=>{close("accountDialog");openMyListings();};
     $("#myListingsBox").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.edit)editMyListing(b.dataset.edit);if(b.dataset.remove)removeMyListing(b.dataset.remove);};
+    $("#openMyReports").onclick=loadMyReports;
     $("#refreshListings").onclick=loadListings;
     const showProducts=()=>openCatalog("products");
     $("#browseProducts").onclick=showProducts;
