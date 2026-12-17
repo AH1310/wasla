@@ -1,0 +1,28 @@
+{
+  "id": "./",
+  "name": "Wasla | وصلة",
+  "short_name": "وصلة",
+  "description": "منصة وصلة العربية للعمل الحر والخدمات والمشاريع والوظائف",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f8fd",
+  "theme_color": "#14265f",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
