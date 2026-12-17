@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://wasla.ah13-ar.com/sitemap.xml
